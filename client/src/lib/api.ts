@@ -44,7 +44,7 @@ export async function apiRequest<T = any>(path: string, options: ApiOptions = {}
     const contentType = response.headers.get('content-type') || '';
     const trimmedBody = raw.trimStart().toLowerCase();
     const isHtml =
-      /text\\/html/i.test(contentType) ||
+      contentType.toLowerCase().includes('text/html') ||
       trimmedBody.startsWith('<!doctype html') ||
       trimmedBody.startsWith('<html');
 
