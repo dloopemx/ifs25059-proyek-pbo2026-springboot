@@ -42,9 +42,11 @@ export async function apiRequest<T = any>(path: string, options: ApiOptions = {}
   let data: any = null;
   if (raw) {
     const contentType = response.headers.get('content-type') || '';
+    const trimmedBody = raw.trimStart().toLowerCase();
     const isHtml =
-      /text\/html/i.test(contentType) ||
-      /^\\s*(?:<!doctype html|<html[\\s>])/i.test(raw);
+      /text\\/html/i.test(contentType) ||
+      trimmedBody.startsWith('<!doctype html') ||
+      trimmedBody.startsWith('<html');
 
     if (isHtml) {
       throw new Error(
