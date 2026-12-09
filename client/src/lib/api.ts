@@ -41,6 +41,17 @@ export async function apiRequest<T = any>(path: string, options: ApiOptions = {}
   const raw = await response.text();
   let data: any = null;
   if (raw) {
+    const contentType = response.headers.get('content-type') || '';
+    const isHtml =
+      /text\/html/i.test(contentType) ||
+      /^\\s*(?:<!doctype html|<html[\\s>])/i.test(raw);
+
+    if (isHtml) {
+      throw new Error(
+        'Endpoint API mengembalikan HTML, bukan JSON. Periksa VITE_API_URL pada Environment Variables Vercel dan pastikan URL tersebut mengarah ke backend Spring Boot.'
+      );
+    }
+
     try { data = JSON.parse(raw); } catch { data = { message: raw }; }
   }
   if (!response.ok) {
