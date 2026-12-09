@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Users, Plus, Search, UserPlus, CheckCircle2, Clock3, X, UsersRound, Check, Mail, Pencil, Trash2, AlertTriangle } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { requireArray } from '../lib/arrayResponse';
 import { useAuth } from '../context/AuthContext';
 
 interface TeamPost {
@@ -38,7 +39,7 @@ export const TeamFinderSection: React.FC = () => {
   const loadTeams = useCallback(async () => {
     try {
       const data = await apiRequest<TeamPost[]>('/api/teams');
-      setTeams(data);
+      setTeams(requireArray<TeamPost>(data, '/api/teams'));
     } catch (err: any) { setError(err?.message || 'Gagal memuat daftar tim.'); }
   }, []);
   const loadApplications = useCallback(async () => {
