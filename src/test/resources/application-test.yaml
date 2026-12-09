@@ -1,0 +1,18 @@
+# Test profile: H2 in PostgreSQL mode, no real AI calls, no admin seed.
+spring:
+  datasource:
+    url: jdbc:h2:mem:competia_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  sql:
+    init:
+      mode: never
+OPENAI_KEY: ""
+COMPETIA_AI_KEY: ""
+ROOT_EMAIL: ""
+ROOT_PASSWORD: ""
+app:
+  upload-dir: target/test-uploads
+vaadin:
+  launch-browser: false

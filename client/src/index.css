@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+:root {
+  --surface-dark: 217 49% 8%;
+  --brand-primary: #1976D2;
+  --brand-accent: #00B4D8;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: hsl(217, 49%, 8%);
+  color: #ffffff;
+  margin: 0;
+}
+
+.text-gradient-brand {
+  background: linear-gradient(135deg, #38BDF8 0%, #34D399 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
