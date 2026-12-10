@@ -10,6 +10,7 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.server.VaadinServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.delcom.ifs25059springbootcompetia.domain.entity.StudentAccount;
@@ -25,8 +26,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** Read-only administration page (ADMIN only): accounts, team posts and join-request activity of other users. */
+/** Read-only administration page (/admin-overview, alias /users; ADMIN only, guests go to /login): accounts, team posts and join-request activity of other users. */
 @Route("admin-overview")
+@RouteAlias("users")
 @PageTitle("COMPETIA — Admin")
 public class AdminOverviewView extends VerticalLayout implements BeforeEnterObserver {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm");
@@ -81,7 +83,11 @@ public class AdminOverviewView extends VerticalLayout implements BeforeEnterObse
         HttpSession session = current == null ? null : current.getHttpServletRequest().getSession(false);
         Long id = AuthSession.accountId(session);
         StudentAccount account = id == null ? null : accounts.findById(id).orElse(null);
-        if (account == null || !"ADMIN".equalsIgnoreCase(account.getRole())) {
+        if (account == null) {
+            event.forwardTo("login");
+            return;
+        }
+        if (!"ADMIN".equalsIgnoreCase(account.getRole())) {
             event.forwardTo("");
             return;
         }
