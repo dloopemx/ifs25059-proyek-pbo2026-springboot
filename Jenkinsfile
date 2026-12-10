@@ -68,7 +68,7 @@ pipeline {
 
         stage('4. SonarQube Analysis') {
             steps {
-                withSonarQubeEnv {
+                withSonarQubeEnv('sonarqube') {
                     sh 'sonar-scanner -Dproject.settings=sonar-project.properties'
                 }
             }
