@@ -95,7 +95,7 @@ pipeline {
                       --request POST "$URL_REDEPLOY" \\
                       --header "Authorization: Bearer $DEPLOY_TOKEN" \\
                       --header 'Content-Type: application/json' \\
-                      --data "{\\\"websiteId\\\":\\\"$WEBSITE_ID\\\",\\\"artifactUrl\\\":\\\"$ARTIFACT_URL\\\"}"
+                      --data "{\"websiteId\":\"$WEBSITE_ID\",\"artifactUrl\":\"$ARTIFACT_URL\"}"
 
                     attempt=0
                     while [ "$attempt" -lt 30 ]; do
