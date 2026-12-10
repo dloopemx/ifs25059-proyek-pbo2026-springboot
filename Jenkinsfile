@@ -21,10 +21,8 @@ pipeline {
         stage('2. Build & Test') {
             steps {
                 sh '''
-                    set -eu
                     chmod +x mvnw
-                    MAVEN_REPO="${WORKSPACE:-$PWD}/.m2/repository"
-                    mkdir -p "$MAVEN_REPO"
+                    MAVEN_REPO="${MAVEN_LOCAL_REPO:-$HOME/.m2/repository}"
                     ./mvnw -B -Dmaven.repo.local="$MAVEN_REPO" clean verify -Pproduction
                 '''
             }
@@ -38,38 +36,29 @@ pipeline {
 
         stage('3. Trivy') {
             steps {
-                sh '''
-                    set -eu
-
-                    # Install Trivy into the job workspace; no root/sudo permission is required.
-                    TRIVY_DIR="$WORKSPACE/.tools/trivy"
-                    TRIVY_CACHE="$WORKSPACE/.cache/trivy"
-                    INSTALL_SCRIPT="$WORKSPACE/.tools/install-trivy.sh"
-
-                    mkdir -p "$TRIVY_DIR" "$TRIVY_CACHE"
-                    curl --fail --silent --show-error --location \\
-                      https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \\
-                      --output "$INSTALL_SCRIPT"
-                    sh "$INSTALL_SCRIPT" -b "$TRIVY_DIR"
-
-                    "$TRIVY_DIR/trivy" --version
-
-                    "$TRIVY_DIR/trivy" fs \\
-                      --cache-dir "$TRIVY_CACHE" \\
-                      --scanners vuln \\
-                      --severity HIGH,CRITICAL \\
-                      --exit-code 1 \\
-                      --skip-dirs client/node_modules \\
-                      --skip-dirs node_modules \\
-                      --skip-dirs target .
-                '''
+                sh 'trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --skip-dirs client/node_modules --skip-dirs node_modules --skip-dirs target .'
             }
         }
 
         stage('4. SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('sonarqube') {
-                    sh 'sonar-scanner -Dproject.settings=sonar-project.properties'
+                // SONAR_SERVER = nama server di Manage Jenkins > System > SonarQube servers (default: sonarqube).
+                // Memakai plugin Maven, jadi agent tidak perlu tool sonar-scanner terpasang.
+                withSonarQubeEnv(env.SONAR_SERVER ?: 'sonarqube') {
+                    sh '''
+                        MAVEN_REPO="${MAVEN_LOCAL_REPO:-$HOME/.m2/repository}"
+                        ./mvnw -B -Dmaven.repo.local="$MAVEN_REPO" org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \\
+                          -Dsonar.projectKey=ifs25059-proyek-pbo2026-springboot-competia \\
+                          -Dsonar.projectName=ifs25059-proyek-pbo2026-springboot-competia \\
+                          -Dsonar.sources=src/main/java \\
+                          -Dsonar.tests=src/test/java \\
+                          -Dsonar.java.binaries=target/classes \\
+                          -Dsonar.java.test.binaries=target/test-classes \\
+                          -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \\
+                          -Dsonar.junit.reportPaths=target/surefire-reports \\
+                          -Dsonar.coverage.exclusions=**/framework/view/**,**/framework/auth/**,**/AiCompetitionRecommenderApplication.java \\
+                          -Dsonar.exclusions=**/target/**,**/node_modules/**,**/src/main/frontend/generated/**,**/client/**
+                    '''
                 }
             }
         }
@@ -119,7 +108,7 @@ pipeline {
                       --request POST "$URL_REDEPLOY" \\
                       --header "Authorization: Bearer $DEPLOY_TOKEN" \\
                       --header 'Content-Type: application/json' \\
-                      --data "{\"websiteId\":\"$WEBSITE_ID\",\"artifactUrl\":\"$ARTIFACT_URL\"}"
+                      --data "{\\"websiteId\\":\\"$WEBSITE_ID\\",\\"artifactUrl\\":\\"$ARTIFACT_URL\\"}"
 
                     attempt=0
                     while [ "$attempt" -lt 30 ]; do
