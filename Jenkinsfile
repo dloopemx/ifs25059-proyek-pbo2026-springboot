@@ -21,8 +21,10 @@ pipeline {
         stage('2. Build & Test') {
             steps {
                 sh '''
+                    set -eu
                     chmod +x mvnw
-                    MAVEN_REPO="${MAVEN_LOCAL_REPO:-$HOME/.m2/repository}"
+                    MAVEN_REPO="${WORKSPACE:-$PWD}/.m2/repository"
+                    mkdir -p "$MAVEN_REPO"
                     ./mvnw -B -Dmaven.repo.local="$MAVEN_REPO" clean verify -Pproduction
                 '''
             }
@@ -93,7 +95,7 @@ pipeline {
                       --request POST "$URL_REDEPLOY" \\
                       --header "Authorization: Bearer $DEPLOY_TOKEN" \\
                       --header 'Content-Type: application/json' \\
-                      --data "{\\"websiteId\\":\\"$WEBSITE_ID\\",\\"artifactUrl\\":\\"$ARTIFACT_URL\\"}"
+                      --data "{\\\"websiteId\\\":\\\"$WEBSITE_ID\\\",\\\"artifactUrl\\\":\\\"$ARTIFACT_URL\\\"}"
 
                     attempt=0
                     while [ "$attempt" -lt 30 ]; do
