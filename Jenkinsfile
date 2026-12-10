@@ -38,7 +38,31 @@ pipeline {
 
         stage('3. Trivy') {
             steps {
-                sh 'trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --skip-dirs client/node_modules --skip-dirs node_modules --skip-dirs target .'
+                sh '''
+                    set -eu
+
+                    # Install Trivy into the job workspace; no root/sudo permission is required.
+                    TRIVY_DIR="$WORKSPACE/.tools/trivy"
+                    TRIVY_CACHE="$WORKSPACE/.cache/trivy"
+                    INSTALL_SCRIPT="$WORKSPACE/.tools/install-trivy.sh"
+
+                    mkdir -p "$TRIVY_DIR" "$TRIVY_CACHE"
+                    curl --fail --silent --show-error --location \\
+                      https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \\
+                      --output "$INSTALL_SCRIPT"
+                    sh "$INSTALL_SCRIPT" -b "$TRIVY_DIR"
+
+                    "$TRIVY_DIR/trivy" --version
+
+                    "$TRIVY_DIR/trivy" fs \\
+                      --cache-dir "$TRIVY_CACHE" \\
+                      --scanners vuln \\
+                      --severity HIGH,CRITICAL \\
+                      --exit-code 1 \\
+                      --skip-dirs client/node_modules \\
+                      --skip-dirs node_modules \\
+                      --skip-dirs target .
+                '''
             }
         }
 
