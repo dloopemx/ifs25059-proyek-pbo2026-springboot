@@ -136,7 +136,6 @@ pipeline {
                         --skip-dirs target \
                         --skip-dirs .mvn \
                         --skip-dirs node_modules \
-                        --skip-dirs client/node_modules \
                         --skip-dirs .trivy-cache \
                         --format sarif \
                         --output trivy-results.sarif \
@@ -187,9 +186,7 @@ pipeline {
 
                         echo "=== SonarQube Analysis ==="
 
-                        # Konfigurasi lain dibaca dari sonar-project.properties
                         sonar-scanner \
-                            -Dproject.settings=sonar-project.properties \
                             -Dsonar.java.binaries=target/classes \
                             -Dsonar.java.test.binaries=target/test-classes \
                             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
@@ -205,38 +202,8 @@ pipeline {
         // ============================================================
         stage('Quality Gate') {
             steps {
-                script {
-                    def qualityGate
-                    timeout(time: 30, unit: 'MINUTES') {
-                        qualityGate = waitForQualityGate abortPipeline: false
-                    }
-                    echo "Quality Gate status: ${qualityGate.status}"
-                    if (qualityGate.status != 'OK') {
-                        // Cetak alasan gagal ke log (pakai token SonarQube milik Jenkins).
-                        docker.image('curlimages/curl:8.15.0').inside('--network cicd-network') {
-                            withSonarQubeEnv('SonarQube') {
-                                sh '''
-                                    KEY=ifs25059-proyek-pbo2026-springboot-competia
-                                    echo "===== QUALITY GATE CONDITIONS ====="
-                                    curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$KEY" || true
-                                    echo ""
-                                    echo "===== MEASURES (NEW CODE) ====="
-                                    curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/measures/component?component=$KEY&metricKeys=new_coverage,new_duplicated_lines_density,new_security_hotspots_reviewed,new_reliability_rating,new_security_rating,new_maintainability_rating,new_violations,coverage,duplicated_lines_density" || true
-                                    echo ""
-                                    echo "===== SECURITY HOTSPOTS TO REVIEW ====="
-                                    curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/hotspots/search?projectKey=$KEY&status=TO_REVIEW&ps=100" || true
-                                    echo ""
-                                    echo "===== OPEN ISSUES (BUG / VULNERABILITY) ====="
-                                    curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/issues/search?componentKeys=$KEY&resolved=false&ps=100&types=BUG,VULNERABILITY" || true
-                                    echo ""
-                                    echo "===== ISSUES IN NEW CODE (harus 0) ====="
-                                    curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/issues/search?componentKeys=$KEY&resolved=false&inNewCodePeriod=true&ps=100" || true
-                                    echo ""
-                                '''
-                            }
-                        }
-                        error("Quality Gate gagal: ${qualityGate.status}. Lihat detail di atas.")
-                    }
+                timeout(time: 30, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
@@ -266,8 +233,8 @@ pipeline {
 
                     rm -f latest-app.zip app.jar
 
-                    # Ambil fat JAR Spring Boot (versi proyek ini 1.0.0, bukan SNAPSHOT; abaikan *.jar.original)
-                    JAR="$(ls -1 target/*.jar 2>/dev/null | grep -v '\\.original$' | head -n 1 || true)"
+                    # Ambil fat JAR Spring Boot (abaikan *.jar.original)
+                    JAR="$(ls -1 target/*-SNAPSHOT.jar 2>/dev/null | grep -v '\\.original$' | head -n 1 || true)"
                     if [ -z "$JAR" ] || [ ! -f "$JAR" ]; then
                         echo "ERROR: Spring Boot JAR tidak ditemukan di target/"
                         ls -la target || true

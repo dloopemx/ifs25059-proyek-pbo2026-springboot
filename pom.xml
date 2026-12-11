@@ -13,7 +13,7 @@
 
     <groupId>org.delcom.ifs25059springbootcompetia</groupId>
     <artifactId>ifs25059-proyek-pbo2026-springboot-competia</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.0-SNAPSHOT</version>
     <name>COMPETIA - AI Competition Recommendation System</name>
     <description>Clean Architecture competition matching and student team collaboration platform</description>
 
@@ -161,6 +161,25 @@
                 </executions>
             </plugin>
 
+            <plugin>
+                <!-- Remove client/node_modules after the React build (already copied into target/classes),
+                     so security scanners only read client/package-lock.json, not third-party package files. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-clean-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>remove-client-node-modules</id>
+                        <phase>process-resources</phase>
+                        <goals><goal>clean</goal></goals>
+                        <configuration>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset><directory>${project.basedir}/client/node_modules</directory></fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>

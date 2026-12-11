@@ -60,5 +60,5 @@ echo.
 echo Build berhasil. Menjalankan COMPETIA...
 echo Buka http://localhost:8081 pada browser.
 echo Tekan Ctrl+C untuk menghentikan aplikasi.
-java -jar "target\ifs25059-proyek-pbo2026-springboot-competia-1.0.0.jar"
+java -jar "target\ifs25059-proyek-pbo2026-springboot-competia-1.0.0-SNAPSHOT.jar"
 endlocal

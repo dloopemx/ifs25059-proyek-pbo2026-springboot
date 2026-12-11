@@ -58,7 +58,7 @@ Lanjutkan build:
 
 ```bat
 .\mvnw.cmd clean verify -Pproduction
-java -jar target\ifs25059-proyek-pbo2026-springboot-competia-1.0.0.jar
+java -jar target\ifs25059-proyek-pbo2026-springboot-competia-1.0.0-SNAPSHOT.jar
 ```
 
 Buka **http://localhost:8081**. Tekan `Ctrl+C` pada terminal untuk menghentikan server.
@@ -72,7 +72,7 @@ cp .env.example .env
 # Edit .env terlebih dahulu
 chmod +x mvnw
 ./mvnw clean verify -Pproduction
-java -jar target/ifs25059-proyek-pbo2026-springboot-competia-1.0.0.jar
+java -jar target/ifs25059-proyek-pbo2026-springboot-competia-1.0.0-SNAPSHOT.jar
 ```
 
 Buka **http://localhost:8081**.
