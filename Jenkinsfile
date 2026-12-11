@@ -205,8 +205,37 @@ pipeline {
         // ============================================================
         stage('Quality Gate') {
             steps {
-                timeout(time: 30, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                script {
+                    def qualityGate
+                    timeout(time: 30, unit: 'MINUTES') {
+                        qualityGate = waitForQualityGate abortPipeline: false
+                    }
+                    echo "Quality Gate status: ${qualityGate.status}"
+                    if (qualityGate.status != 'OK') {
+                        // Cetak alasan gagal ke log (pakai token SonarQube milik Jenkins).
+                        docker.image('curlimages/curl:8.15.0').inside('--network cicd-network') {
+                            withSonarQubeEnv('SonarQube') {
+                                sh '''
+                                    KEY=ifs25059-proyek-pbo2026-springboot-competia
+                                    echo "===== QUALITY GATE CONDITIONS ====="
+                                    curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$KEY" || true
+                                    echo ""
+                                    echo "===== MEASURES (NEW CODE) ====="
+                                    curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/measures/component?component=$KEY&metricKeys=new_coverage,new_duplicated_lines_density,new_security_hotspots_reviewed,new_reliability_rating,new_security_rating,new_maintainability_rating,new_violations,coverage,duplicated_lines_density" || true
+                                    echo ""
+                                    echo "===== SECURITY HOTSPOTS TO REVIEW ====="
+                                    curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/hotspots/search?projectKey=$KEY&status=TO_REVIEW&ps=100" || true
+                                    echo ""
+                                    echo "===== OPEN ISSUES (BUG / VULNERABILITY / CRITICAL+) ====="
+                                    curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/issues/search?componentKeys=$KEY&resolved=false&ps=100&types=BUG,VULNERABILITY" || true
+                                    echo ""
+                                    curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/issues/search?componentKeys=$KEY&resolved=false&ps=100&severities=BLOCKER,CRITICAL" || true
+                                    echo ""
+                                '''
+                            }
+                        }
+                        error("Quality Gate gagal: ${qualityGate.status}. Lihat detail di atas.")
+                    }
                 }
             }
         }
