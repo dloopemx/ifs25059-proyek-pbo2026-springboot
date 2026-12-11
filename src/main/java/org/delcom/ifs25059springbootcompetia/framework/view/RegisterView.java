@@ -23,11 +23,12 @@ public class RegisterView extends Div implements BeforeEnterObserver {
     public RegisterView(StudentAuthUseCase auth) {
         this.auth = auth;
         setSizeFull();
-        Input fullName = ViewSupport.input("register-fullname", "text", "Nama lengkap");
+        String text = "text";
+        Input fullName = ViewSupport.input("register-fullname", text, "Nama lengkap");
         Input email = ViewSupport.input("register-email", "email", "email@kampus.ac.id");
         Input password = ViewSupport.input("register-password", "password", "Minimal 8 karakter");
-        Input university = ViewSupport.input("register-university", "text", "Universitas (opsional)");
-        Input major = ViewSupport.input("register-major", "text", "Program studi (opsional)");
+        Input university = ViewSupport.input("register-university", text, "Universitas (opsional)");
+        Input major = ViewSupport.input("register-major", text, "Program studi (opsional)");
         Paragraph error = ViewSupport.errorText();
         NativeButton submit = ViewSupport.primaryButton("register-submit", "Daftar");
         submit.addClickListener(event -> {
@@ -40,9 +41,7 @@ public class RegisterView extends Div implements BeforeEnterObserver {
                 error.setText(exception.getMessage());
             }
         });
-        Paragraph footer = new Paragraph("Sudah punya akun? ");
-        footer.add(ViewSupport.link("/login", "Masuk"));
-        footer.getStyle().set("font-size", "14px").set("color", "#94a3b8").set("margin", "18px 0 0");
+        Paragraph footer = ViewSupport.footer("Sudah punya akun? ", "/login", "Masuk");
         add(ViewSupport.page("Buat akun COMPETIA", "Akun baru otomatis berperan USER.",
                 ViewSupport.label("Nama lengkap", fullName), fullName,
                 ViewSupport.label("Email", email), email,

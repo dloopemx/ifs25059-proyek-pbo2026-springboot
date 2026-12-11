@@ -226,10 +226,11 @@ pipeline {
                                     echo "===== SECURITY HOTSPOTS TO REVIEW ====="
                                     curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/hotspots/search?projectKey=$KEY&status=TO_REVIEW&ps=100" || true
                                     echo ""
-                                    echo "===== OPEN ISSUES (BUG / VULNERABILITY / CRITICAL+) ====="
+                                    echo "===== OPEN ISSUES (BUG / VULNERABILITY) ====="
                                     curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/issues/search?componentKeys=$KEY&resolved=false&ps=100&types=BUG,VULNERABILITY" || true
                                     echo ""
-                                    curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/issues/search?componentKeys=$KEY&resolved=false&ps=100&severities=BLOCKER,CRITICAL" || true
+                                    echo "===== ISSUES IN NEW CODE (harus 0) ====="
+                                    curl -sS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/issues/search?componentKeys=$KEY&resolved=false&inNewCodePeriod=true&ps=100" || true
                                     echo ""
                                 '''
                             }

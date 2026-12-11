@@ -31,9 +31,7 @@ public class LoginView extends Div implements BeforeEnterObserver {
         submit.addClickListener(event -> login(username.getValue(), password.getValue(), error));
         submit.addClickShortcut(Key.ENTER);
 
-        Paragraph footer = new Paragraph("Belum punya akun? ");
-        footer.add(ViewSupport.link("/register", "Daftar"));
-        footer.getStyle().set("font-size", "14px").set("color", "#94a3b8").set("margin", "18px 0 0");
+        Paragraph footer = ViewSupport.footer("Belum punya akun? ", "/register", "Daftar");
         add(ViewSupport.page("Masuk ke COMPETIA", "Gunakan email dan password akun Anda.",
                 ViewSupport.label("Email / Username", username), username,
                 ViewSupport.label("Password", password), password, error, submit, footer));

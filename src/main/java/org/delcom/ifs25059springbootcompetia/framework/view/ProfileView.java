@@ -25,14 +25,12 @@ public class ProfileView extends Div implements BeforeEnterObserver {
         setSizeFull();
         details.setId("profile-details");
         NativeButton logout = ViewSupport.primaryButton("logout-submit", "Keluar");
-        logout.getStyle().set("background", "#334155");
+        logout.addClassName("secondary");
         logout.addClickListener(event -> {
             AuthSession.logout(ViewSupport.currentRequest());
             UI.getCurrent().getPage().setLocation("/login");
         });
-        Paragraph back = new Paragraph();
-        back.add(ViewSupport.link("/", "← Kembali ke COMPETIA"));
-        back.getStyle().set("margin", "16px 0 0").set("font-size", "14px");
+        Paragraph back = ViewSupport.footer("", "/", "← Kembali ke COMPETIA");
         add(ViewSupport.page("Profil Saya", "Ubah nama, password, dan foto melalui menu profil di aplikasi utama.",
                 details, logout, back));
     }
@@ -51,12 +49,11 @@ public class ProfileView extends Div implements BeforeEnterObserver {
 
     private static Div row(String label, String value) {
         Span name = new Span(label);
-        name.getStyle().set("color", "#94a3b8").set("font-size", "13px");
+        name.addClassName("profile-label");
         Span text = new Span(value == null || value.isBlank() ? "-" : value);
-        text.getStyle().set("color", "white").set("font-weight", "600");
+        text.addClassName("profile-value");
         Div row = new Div(name, text);
-        row.getStyle().set("display", "flex").set("justify-content", "space-between").set("gap", "12px")
-                .set("padding", "10px 0").set("border-bottom", "1px solid rgba(255,255,255,.08)");
+        row.addClassName("profile-row");
         return row;
     }
 }
