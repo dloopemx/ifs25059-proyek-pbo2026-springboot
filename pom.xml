@@ -79,7 +79,8 @@
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>test</scope>
+            <!-- runtime: fallback database when DB_URL is not set (also used by tests) -->
+            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>com.github.mvysny.kaributesting</groupId>
