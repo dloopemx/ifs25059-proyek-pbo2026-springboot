@@ -8,29 +8,33 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+
+import java.util.Set;
 
 /**
- * HTTP security. Authentication/role checks are done per endpoint with {@code AuthSession};
- * this chain provides CSRF protection for the REST API and allows the React client to be
- * embedded by the Vaadin root view (same-origin iframe).
+ * HTTP security. Authentication/role checks are done per endpoint with {@code AuthSession}.
+ * The REST API (/api/**) requires a CSRF token for every state-changing request; the token is
+ * stored server-side in the HTTP session and handed to the React client by GET /api/auth/csrf.
+ * Vaadin Flow requests are protected by Vaadin's own CSRF token. The React client is embedded
+ * by the Vaadin root view, so framing is allowed for the same origin only.
  */
 @Configuration
 public class SecurityConfig {
+    static final String CSRF_HEADER = "X-XSRF-TOKEN";
+    private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        HttpSessionCsrfTokenRepository tokenRepository = new HttpSessionCsrfTokenRepository();
+        tokenRepository.setHeaderName(CSRF_HEADER);
         http
             .cors(Customizer.withDefaults())
-            // Spring Security sends X-Frame-Options: DENY by default, which blocks the
-            // /app/index.html iframe used by the Vaadin root view.
             .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
             .csrf(csrf -> csrf
-                // Public, read-only computation endpoint: it does not change server state.
-                .ignoringRequestMatchers("/api/recommendations/match")
-                // Vaadin Flow protects its own UIDL/heartbeat/push/upload requests with its CSRF token.
-                .ignoringRequestMatchers(SecurityConfig::isVaadinInternalRequest)
-                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .requireCsrfProtectionMatcher(SecurityConfig::requiresCsrfToken)
+                .csrfTokenRepository(tokenRepository)
                 .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
             .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
             .formLogin(AbstractHttpConfigurer::disable)
@@ -38,7 +42,9 @@ public class SecurityConfig {
         return http.build();
     }
 
-    static boolean isVaadinInternalRequest(HttpServletRequest request) {
-        return request.getParameter("v-r") != null;
+    /** Every non-safe request to the REST API must carry the CSRF token. */
+    static boolean requiresCsrfToken(HttpServletRequest request) {
+        return request.getRequestURI().startsWith(request.getContextPath() + "/api/")
+                && !SAFE_METHODS.contains(request.getMethod());
     }
 }

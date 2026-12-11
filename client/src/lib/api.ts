@@ -11,7 +11,7 @@ function apiUrl(path: string): string {
   return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
-async function refreshCsrfCookie() {
+async function refreshCsrfToken() {
   const response = await fetch(apiUrl('/api/auth/csrf'), { credentials: 'include' });
   if (!response.ok) throw new Error(`Tidak dapat menyiapkan token keamanan (${response.status}).`);
   const data = await response.json();
@@ -27,11 +27,9 @@ export async function apiRequest<T = any>(path: string, options: ApiOptions = {}
     body = JSON.stringify(options.json);
   }
 
-  // /match is intentionally CSRF-exempt server-side because it is a public,
-  // read-only recommendation calculation. All state-changing calls remain protected.
-  const isReadOnlyMatcher = path.replace(API_BASE_URL, '').split('?')[0] === '/api/recommendations/match';
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !isReadOnlyMatcher) {
-    await refreshCsrfCookie();
+  // Every state-changing API call carries the session-bound CSRF token.
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    await refreshCsrfToken();
     if (csrfTokenCache) headers.set('X-XSRF-TOKEN', csrfTokenCache);
   }
 
@@ -41,19 +39,6 @@ export async function apiRequest<T = any>(path: string, options: ApiOptions = {}
   const raw = await response.text();
   let data: any = null;
   if (raw) {
-    const contentType = response.headers.get('content-type') || '';
-    const trimmedBody = raw.trimStart().toLowerCase();
-    const isHtml =
-      contentType.toLowerCase().includes('text/html') ||
-      trimmedBody.startsWith('<!doctype html') ||
-      trimmedBody.startsWith('<html');
-
-    if (isHtml) {
-      throw new Error(
-        'Endpoint API mengembalikan HTML, bukan JSON. Periksa VITE_API_URL pada Environment Variables Vercel dan pastikan URL tersebut mengarah ke backend Spring Boot.'
-      );
-    }
-
     try { data = JSON.parse(raw); } catch { data = { message: raw }; }
   }
   if (!response.ok) {

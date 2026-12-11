@@ -102,6 +102,12 @@ class OpenAiCompetitionRecommendationAdapterTest {
         assertTrue(teamRanked.get(0).getReason().contains("Analytical & Prototyping"));
     }
 
+    @Test void markdownFencesAreStrippedWithoutRegex() {
+        assertEquals("[1]", OpenAiCompetitionRecommendationAdapter.stripCodeFence("```json\n[1]\n```"));
+        assertEquals("[1]", OpenAiCompetitionRecommendationAdapter.stripCodeFence("```[1]```"));
+        assertEquals("[1]", OpenAiCompetitionRecommendationAdapter.stripCodeFence("  [1]  "));
+    }
+
     private String fallbackReasonFor(RuntimeException failure) {
         RecommendationResponse response = adapter("key", () -> { throw failure; }).generateRecommendations(new StudentProfile());
         assertEquals(OpenAiCompetitionRecommendationAdapter.MODE_FALLBACK, response.getEngineMode());

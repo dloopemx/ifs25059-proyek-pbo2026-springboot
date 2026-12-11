@@ -41,10 +41,13 @@ public final class TestHttp {
     /** A request holder; {@link #asRequest()} exposes it as {@link HttpServletRequest}. */
     public static final class FakeRequest {
         private final Map<String, String> parameters = new HashMap<>();
+        private String requestMethod = "GET";
+        private String uri = "/";
         private FakeSession session;
         private HttpSession sessionView;
 
         public FakeRequest parameter(String name, String value) { parameters.put(name, value); return this; }
+        public FakeRequest call(String httpMethod, String requestUri) { requestMethod = httpMethod; uri = requestUri; return this; }
         public FakeSession session() { return session; }
         public HttpSession httpSession() { return sessionView; }
 
@@ -52,6 +55,9 @@ public final class TestHttp {
             return (HttpServletRequest) Proxy.newProxyInstance(HttpServletRequest.class.getClassLoader(),
                     new Class<?>[] {HttpServletRequest.class}, (proxy, method, args) -> switch (method.getName()) {
                         case "getParameter" -> parameters.get((String) args[0]);
+                        case "getMethod" -> requestMethod;
+                        case "getRequestURI" -> uri;
+                        case "getContextPath" -> "";
                         case "getSession" -> {
                             boolean create = args == null || (Boolean) args[0];
                             if ((session == null || session.isInvalidated()) && create) {

@@ -79,8 +79,7 @@ public class OpenAiCompetitionRecommendationAdapter implements CompetitionRecomm
 
     /** Parses a JSON array (markdown fences are stripped) and drops items without title or category. */
     List<Competition> parseCompetitions(String raw) {
-        String cleaned = raw.replaceAll("^```(?:json)?\\s*", "").replaceAll("```\\s*$", "").trim();
-        JsonNode array = objectMapper.readTree(cleaned);
+        JsonNode array = objectMapper.readTree(stripCodeFence(raw));
         if (!array.isArray()) throw new DomainException("Respons AI harus berupa JSON array.");
         List<Competition> results = new ArrayList<>();
         for (JsonNode node : array) {
@@ -88,6 +87,17 @@ public class OpenAiCompetitionRecommendationAdapter implements CompetitionRecomm
             if (!item.getTitle().isBlank() && !item.getCategory().isBlank()) results.add(item);
         }
         return results;
+    }
+
+    /** Removes a surrounding markdown fence (```json ... ```) without using regular expressions. */
+    static String stripCodeFence(String raw) {
+        String text = raw.trim();
+        if (text.startsWith("```")) {
+            int lineBreak = text.indexOf('\n');
+            text = lineBreak < 0 ? text.substring(3) : text.substring(lineBreak + 1);
+        }
+        if (text.endsWith("```")) text = text.substring(0, text.length() - 3);
+        return text.trim();
     }
 
     private static Competition toCompetition(JsonNode node) {

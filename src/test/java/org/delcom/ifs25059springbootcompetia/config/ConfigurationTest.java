@@ -54,10 +54,11 @@ class ConfigurationTest {
         }
     }
 
-    @Test void vaadinInternalRequestsAreRecognisedByTheirParameter() {
-        assertTrue(SecurityConfig.isVaadinInternalRequest(new TestHttp.FakeRequest().parameter("v-r", "uidl").asRequest()));
-        assertTrue(SecurityConfig.isVaadinInternalRequest(new TestHttp.FakeRequest().parameter("v-r", "heartbeat").asRequest()));
-        assertFalse(SecurityConfig.isVaadinInternalRequest(new TestHttp.FakeRequest().asRequest()));
+    @Test void csrfTokenIsRequiredOnlyForStateChangingApiCalls() {
+        assertTrue(SecurityConfig.requiresCsrfToken(new TestHttp.FakeRequest().call("POST", "/api/auth/login").asRequest()));
+        assertTrue(SecurityConfig.requiresCsrfToken(new TestHttp.FakeRequest().call("DELETE", "/api/teams/1").asRequest()));
+        assertFalse(SecurityConfig.requiresCsrfToken(new TestHttp.FakeRequest().call("GET", "/api/teams").asRequest()));
+        assertFalse(SecurityConfig.requiresCsrfToken(new TestHttp.FakeRequest().call("POST", "/").parameter("v-r", "uidl").asRequest()));
     }
 
     /** Exposes the protected registry content for assertions. */

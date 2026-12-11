@@ -1,7 +1,6 @@
 package org.delcom.ifs25059springbootcompetia;
 
 import jakarta.servlet.Filter;
-import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,11 +44,16 @@ class ApplicationIntegrationTest {
         mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
     }
 
-    private Cookie csrfCookie() throws Exception {
+    /** Session that already holds a CSRF token, as the React client gets it from GET /api/auth/csrf. */
+    private record Csrf(MockHttpSession session, String token) { }
+
+    private Csrf csrf() throws Exception {
         MvcResult result = mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk()).andReturn();
-        Cookie cookie = result.getResponse().getCookie("XSRF-TOKEN");
-        assertNotNull(cookie, "CSRF cookie must be issued");
-        return cookie;
+        String body = result.getResponse().getContentAsString();
+        String token = body.replaceFirst("^.*\"token\"\\s*:\\s*\"([^\"]+)\".*$", "$1");
+        MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
+        assertNotNull(session, "CSRF token must be stored in the session");
+        return new Csrf(session, token);
     }
 
     @Test void reactClientMayBeFramedBySameOriginVaadinView() throws Exception {
@@ -66,43 +70,45 @@ class ApplicationIntegrationTest {
     }
 
     @Test void registerThenReadOwnProfileAndRejectDuplicateEmail() throws Exception {
-        Cookie csrf = csrfCookie();
+        Csrf csrf = csrf();
         String body = "{\"fullName\":\"Ani\",\"email\":\"ani@competia.test\",\"password\":\"Password123\",\"university\":\"IT Del\",\"major\":\"IF\"}";
-        MvcResult registered = mvc.perform(post("/api/auth/register").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
+        mvc.perform(post("/api/auth/register").session(csrf.session()).header("X-XSRF-TOKEN", csrf.token())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.role").value("USER"))
                 .andReturn();
-        MockHttpSession session = (MockHttpSession) registered.getRequest().getSession(false);
+        MockHttpSession session = csrf.session();
         assertNotNull(session);
         mvc.perform(get("/api/auth/me").session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("ani@competia.test"));
         mvc.perform(get("/api/admin/users").session(session)).andExpect(status().isForbidden());
 
-        mvc.perform(post("/api/auth/register").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
+        mvc.perform(post("/api/auth/register").session(csrf.session()).header("X-XSRF-TOKEN", csrf.token())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isConflict());
-        mvc.perform(post("/api/auth/register").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
+        mvc.perform(post("/api/auth/register").session(csrf.session()).header("X-XSRF-TOKEN", csrf.token())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\"B\",\"email\":\"bukan-email\",\"password\":\"x\"}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test void seededRootAdminCanReadAdministrationData() throws Exception {
-        Cookie csrf = csrfCookie();
-        MvcResult login = mvc.perform(post("/api/auth/login").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
+        Csrf csrf = csrf();
+        mvc.perform(post("/api/auth/login").session(csrf.session()).header("X-XSRF-TOKEN", csrf.token())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"root@competia.test\",\"password\":\"RootPassword123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("ADMIN"))
                 .andReturn();
-        MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
+        MockHttpSession session = csrf.session();
         mvc.perform(get("/api/admin/users").session(session)).andExpect(status().isOk());
         mvc.perform(get("/api/admin/applications").session(session)).andExpect(status().isOk());
     }
 
     @Test void publicMatcherWorksWithoutAiKeyUsingLocalEngine() throws Exception {
-        MvcResult async = mvc.perform(post("/api/recommendations/match").contentType(MediaType.APPLICATION_JSON)
+        Csrf csrf = csrf();
+        MvcResult async = mvc.perform(post("/api/recommendations/match").session(csrf.session())
+                        .header("X-XSRF-TOKEN", csrf.token()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"studentName\":\"Ani\",\"teamPreference\":\"TEAM\"}"))
                 .andReturn();
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch(async))
