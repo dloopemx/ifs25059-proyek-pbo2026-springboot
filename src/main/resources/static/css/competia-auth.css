@@ -58,3 +58,15 @@
 }
 .profile-label { color: #94a3b8; font-size: 13px; }
 .profile-value { color: #fff; font-weight: 600; }
+
+/* Dashboard (/dashboard) */
+.dashboard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 8px 0 12px; }
+.dashboard-card { background: #0f172a; border: 1px solid #334155; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.dashboard-value { color: #fff; font-size: 24px; font-weight: 800; }
+
+/* Root view (/) */
+.home-root { position: relative; margin: 0; padding: 0; overflow: hidden; background: #0b1220; }
+.home-intro { position: absolute; inset: 0; z-index: 2; background: #0b1220; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #e2e8f0; font-family: Inter, "Segoe UI", system-ui, sans-serif; padding: 24px; }
+.home-intro h1 { font-size: 40px; margin: 0 0 8px; color: #fff; }
+.home-intro p { color: #cbd5e1; margin: 0; font-size: 16px; }
+.home-frame { position: relative; border: 0; display: block; min-height: 100vh; }
