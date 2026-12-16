@@ -35,8 +35,20 @@ public class AccessibilityFixer implements VaadinServiceInitListener {
         });
     }
 
+        private static String stripSlashes(String value) {
+        int start = 0;
+        int end = value.length();
+        while (start < end && value.charAt(start) == '/') {
+            start++;
+        }
+        while (end > start && value.charAt(end - 1) == '/') {
+            end--;
+        }
+        return value.substring(start, end);
+    }
+
     private static String titleFor(String path) {
-        String p = path == null ? "" : path.replaceAll("^/+|/+$", "");
+        String p = path == null ? "" : stripSlashes(path);
         String name = switch (p) {
             case "", "dashboard" -> "Dashboard";
             case "login" -> "Masuk";
